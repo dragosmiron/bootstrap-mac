@@ -64,17 +64,17 @@ parse_ssh_remote() {
 }
 
 # Environment variable overrides
-if [ -n "${BOOTSTRAP_MINIMAL:-}" ] && [ "${BOOTSTRAP_MINIMAL}" != "0" ]; then
+if [[ -n "${BOOTSTRAP_MINIMAL:-}" ]] && [[ "${BOOTSTRAP_MINIMAL}" != "0" ]]; then
   RUN_DOTFILES=false
 fi
-if [ -n "${BOOTSTRAP_CLI_ONLY:-}" ] && [ "${BOOTSTRAP_CLI_ONLY}" != "0" ]; then
+if [[ -n "${BOOTSTRAP_CLI_ONLY:-}" ]] && [[ "${BOOTSTRAP_CLI_ONLY}" != "0" ]]; then
   CLI_ONLY=true
   RUN_DOTFILES="${RUN_DOTFILES:-false}"
 fi
-if [ -n "${BOOTSTRAP_DUMP:-}" ] && [ "${BOOTSTRAP_DUMP}" != "0" ]; then
+if [[ -n "${BOOTSTRAP_DUMP:-}" ]] && [[ "${BOOTSTRAP_DUMP}" != "0" ]]; then
   DUMP_BREWFILE=true
 fi
-if [ -n "$DOTFILES_REPO" ]; then
+if [[ -n "$DOTFILES_REPO" ]]; then
   RUN_DOTFILES=true
 fi
 
@@ -151,18 +151,18 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate dotfiles configuration: a full clone URL is mandatory, no baked-in default
-if [ -n "$DOTFILES_REPO" ] && ! is_full_git_url "$DOTFILES_REPO"; then
+if [[ -n "$DOTFILES_REPO" ]] && ! is_full_git_url "$DOTFILES_REPO"; then
   echo "Invalid dotfiles repository: $DOTFILES_REPO"
   echo "Pass the full clone URL, e.g. git@github.com:you/dotfiles.git or https://github.com/you/dotfiles.git"
   exit 1
 fi
-if [ "$RUN_DOTFILES" = true ] && [ -z "$DOTFILES_REPO" ]; then
+if [[ "$RUN_DOTFILES" = true ]] && [[ -z "$DOTFILES_REPO" ]]; then
   echo "Dotfiles setup requested but no repository URL was given."
   echo "Use --dotfiles <clone url> or set BOOTSTRAP_DOTFILES."
   exit 1
 fi
 
-if [ "${BOOTSTRAP_PARSE_ONLY:-}" = "1" ]; then
+if [[ "${BOOTSTRAP_PARSE_ONLY:-}" = "1" ]]; then
   echo "RUN_DOTFILES=$RUN_DOTFILES"
   echo "DOTFILES_REPO=$DOTFILES_REPO"
   echo "CLI_ONLY=$CLI_ONLY"
@@ -182,16 +182,16 @@ fi
 
 # 2. Homebrew
 if ! command -v brew >/dev/null 2>&1; then
-  if [ -x "/opt/homebrew/bin/brew" ]; then
+  if [[ -x "/opt/homebrew/bin/brew" ]]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
-  elif [ -x "/usr/local/bin/brew" ]; then
+  elif [[ -x "/usr/local/bin/brew" ]]; then
     eval "$(/usr/local/bin/brew shellenv)"
   else
     echo "🍺 Installing Homebrew..."
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    if [ -x "/opt/homebrew/bin/brew" ]; then
+    NONINTERACTIVE=1 /bin/bash -c "$(curl --proto "=https" -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    if [[ -x "/opt/homebrew/bin/brew" ]]; then
       eval "$(/opt/homebrew/bin/brew shellenv)"
-    elif [ -x "/usr/local/bin/brew" ]; then
+    elif [[ -x "/usr/local/bin/brew" ]]; then
       eval "$(/usr/local/bin/brew shellenv)"
     fi
   fi
@@ -199,20 +199,20 @@ fi
 
 # 3. Locate baseline Brewfile
 SCRIPT_DIR=""
-if [ -n "${BASH_SOURCE[0]:-}" ]; then
+if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
 fi
-if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/Brewfile" ]; then
+if [[ -n "$SCRIPT_DIR" ]] && [[ -f "$SCRIPT_DIR/Brewfile" ]]; then
   BREWFILE="$SCRIPT_DIR/Brewfile"
 else
   BREWFILE="/tmp/bootstrap-mac-Brewfile"
   echo "📥 Fetching baseline Brewfile from repository..."
-  curl -fsSL -o "$BREWFILE" "https://raw.githubusercontent.com/dragosmiron/bootstrap-mac/main/Brewfile"
+  curl --proto "=https" -fsSL -o "$BREWFILE" "https://raw.githubusercontent.com/dragosmiron/bootstrap-mac/main/Brewfile"
 fi
 
 # 4. Install Baseline Packages & Tools (Additive only)
 BREW_BUNDLE_RC=0
-if [ "$CLI_ONLY" = true ]; then
+if [[ "$CLI_ONLY" = true ]]; then
   echo "📦 Installing baseline CLI tools from Brewfile (--cli-only mode)..."
   grep -v '^cask ' "$BREWFILE" | brew bundle --file=- --no-upgrade || \
     grep -v '^cask ' "$BREWFILE" | brew bundle --file=- || BREW_BUNDLE_RC=$?
@@ -220,15 +220,15 @@ else
   echo "📦 Installing baseline packages and applications from Brewfile (adopting existing apps)..."
   brew bundle --file="$BREWFILE" --no-upgrade || brew bundle --file="$BREWFILE" || BREW_BUNDLE_RC=$?
 fi
-if [ "$BREW_BUNDLE_RC" -ne 0 ]; then
+if [[ "$BREW_BUNDLE_RC" -ne 0 ]]; then
   echo "⚠️  Note: Some Brewfile packages or casks failed to install, or may require manual intervention."
 fi
 
 # Optional dump/update of ~/.Brewfile with all currently installed packages
-if [ "$DUMP_BREWFILE" != false ]; then
+if [[ "$DUMP_BREWFILE" != false ]]; then
   TMP_CANDIDATE="$(mktemp /tmp/brew-candidate.XXXXXX)"
   brew bundle dump --force --file="$TMP_CANDIDATE" 2>/dev/null || true
-  if [ -s "$TMP_CANDIDATE" ]; then
+  if [[ -s "$TMP_CANDIDATE" ]]; then
     if ! grep -q "cask_args.*adopt:" "$TMP_CANDIDATE" 2>/dev/null; then
       TMP_CANDIDATE_FMT="$(mktemp /tmp/brew-candidate-fmt.XXXXXX)"
       echo 'cask_args appdir: "/Applications", adopt: true' > "$TMP_CANDIDATE_FMT"
@@ -238,19 +238,19 @@ if [ "$DUMP_BREWFILE" != false ]; then
     fi
 
     # Check if ~/.Brewfile is already identical
-    if [ -f "$HOME/.Brewfile" ] && diff -q "$HOME/.Brewfile" "$TMP_CANDIDATE" >/dev/null 2>&1; then
+    if [[ -f "$HOME/.Brewfile" ]] && diff -q "$HOME/.Brewfile" "$TMP_CANDIDATE" >/dev/null 2>&1; then
       echo "✨ ~/.Brewfile is already up to date with all installed packages."
       DUMP_BREWFILE=false
       rm -f "$TMP_CANDIDATE" 2>/dev/null || true
-    elif [ "$DUMP_BREWFILE" = true ]; then
+    elif [[ "$DUMP_BREWFILE" = true ]]; then
       echo "📋 Updating ~/.Brewfile to reflect current machine state..."
-      if [ -f "$HOME/.Brewfile" ]; then
+      if [[ -f "$HOME/.Brewfile" ]]; then
         cp "$HOME/.Brewfile" "$HOME/.Brewfile.bak" 2>/dev/null || true
       fi
       mv "$TMP_CANDIDATE" "$HOME/.Brewfile"
       echo "✅ ~/.Brewfile updated (backup saved to ~/.Brewfile.bak)."
       DUMP_BREWFILE=false
-    elif [ -t 0 ] || [ -c /dev/tty ]; then
+    elif [[ -t 0 ]] || [[ -c /dev/tty ]]; then
       while true; do
         echo ""
         if ! read -r -p "📋 Changes detected. Would you like to update/dump ~/.Brewfile with all currently installed packages? [y/N/d]: " REPLY_DUMP </dev/tty; then
@@ -262,7 +262,7 @@ if [ "$DUMP_BREWFILE" != false ]; then
           [dD])
             echo ""
             echo "🔍 Generating diff of installed packages vs ~/.Brewfile..."
-            if [ -f "$HOME/.Brewfile" ]; then
+            if [[ -f "$HOME/.Brewfile" ]]; then
               if command -v git >/dev/null 2>&1; then
                 git diff --no-index --color "$HOME/.Brewfile" "$TMP_CANDIDATE" || true
               else
@@ -275,7 +275,7 @@ if [ "$DUMP_BREWFILE" != false ]; then
             ;;
           [yY][eE][sS]|[yY])
             echo "📋 Updating ~/.Brewfile to reflect current machine state..."
-            if [ -f "$HOME/.Brewfile" ]; then
+            if [[ -f "$HOME/.Brewfile" ]]; then
               cp "$HOME/.Brewfile" "$HOME/.Brewfile.bak" 2>/dev/null || true
             fi
             mv "$TMP_CANDIDATE" "$HOME/.Brewfile"
@@ -361,10 +361,10 @@ else
 fi
 
 # 6. Install Rex Terminal (Direct Preview DMG, skipped if --cli-only)
-if [ "$CLI_ONLY" != true ]; then
-  if [ ! -d "/Applications/Rex Beta.app" ]; then
+if [[ "$CLI_ONLY" != true ]]; then
+  if [[ ! -d "/Applications/Rex Beta.app" ]]; then
     echo "📥 Installing Rex Terminal..."
-    curl -fsSL -o /tmp/rex.dmg "https://blob.superlogical.com/download/rex-app/preview/latest.dmg"
+    curl --proto "=https" -fsSL -o /tmp/rex.dmg "https://blob.superlogical.com/download/rex-app/preview/latest.dmg"
     hdiutil detach /Volumes/Rex -quiet 2>/dev/null || true
     hdiutil attach /tmp/rex.dmg -mountpoint /Volumes/Rex -nobrowse -quiet
     if codesign --verify --deep --strict "/Volumes/Rex/Rex Beta.app" >/dev/null 2>&1; then
@@ -376,7 +376,7 @@ if [ "$CLI_ONLY" != true ]; then
     rm -f /tmp/rex.dmg
   fi
 
-  if [ -d "/Applications/Rex Beta.app" ]; then
+  if [[ -d "/Applications/Rex Beta.app" ]]; then
     mkdir -p "$HOME/.local/bin"
     ln -sf "/Applications/Rex Beta.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$HOME/.local/bin/rex"
   fi
@@ -399,8 +399,8 @@ killall Finder 2>/dev/null || true
 killall SystemUIServer 2>/dev/null || true
 
 # 8. Optional Personal Dotfiles via Chezmoi
-if [ -z "$RUN_DOTFILES" ]; then
-  if [ -t 0 ] || [ -c /dev/tty ]; then
+if [[ -z "$RUN_DOTFILES" ]]; then
+  if [[ -t 0 ]] || [[ -c /dev/tty ]]; then
     echo ""
     echo "🔐 Optional Chezmoi Dotfiles Sync:"
     if ! read -r -p "Would you like to apply a Chezmoi dotfiles repository? [y/N]: " REPLY </dev/tty; then
@@ -414,9 +414,9 @@ if [ -z "$RUN_DOTFILES" ]; then
           echo ""
           exit 130
         fi
-        if [ -n "$USER_REPO" ] && is_full_git_url "$USER_REPO"; then
+        if [[ -n "$USER_REPO" ]] && is_full_git_url "$USER_REPO"; then
           DOTFILES_REPO="$USER_REPO"
-        elif [ -n "$USER_REPO" ]; then
+        elif [[ -n "$USER_REPO" ]]; then
           echo "Invalid dotfiles repository: $USER_REPO"
           echo "Pass the full clone URL, e.g. git@github.com:you/dotfiles.git or https://github.com/you/dotfiles.git"
           exit 1
@@ -434,7 +434,7 @@ if [ -z "$RUN_DOTFILES" ]; then
   fi
 fi
 
-if [ "$RUN_DOTFILES" = true ]; then
+if [[ "$RUN_DOTFILES" = true ]]; then
   echo "⚙️  Preparing Chezmoi for dotfiles repo: $DOTFILES_REPO..."
   if ! command -v chezmoi >/dev/null 2>&1; then
     brew install chezmoi
@@ -448,7 +448,7 @@ if [ "$RUN_DOTFILES" = true ]; then
     parse_ssh_remote "$DOTFILES_REPO"
     SSH_RC=0
     ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 -p "${SSH_PORT:-22}" -T "$SSH_USER@$SSH_HOST" >/dev/null 2>&1 || SSH_RC=$?
-    if [ "$SSH_RC" -eq 255 ]; then
+    if [[ "$SSH_RC" -eq 255 ]]; then
       echo "⚠️  SSH key not detected for $SSH_HOST. Ensure your SSH agent/key is loaded (ssh-add -l)."
     fi
   elif GIT_TERMINAL_PROMPT=0 git ls-remote "$DOTFILES_REPO" HEAD >/dev/null 2>&1; then
@@ -456,7 +456,7 @@ if [ "$RUN_DOTFILES" = true ]; then
   else
     REPO_HOST="${DOTFILES_REPO#*://}"
     REPO_HOST="${REPO_HOST%%/*}"
-    if [ "$REPO_HOST" != "github.com" ]; then
+    if [[ "$REPO_HOST" != "github.com" ]]; then
       echo "⚠️  $DOTFILES_REPO is not publicly readable, and GitHub authentication only covers github.com."
       echo "Use the SSH URL instead (git@$REPO_HOST:<org>/<repo>.git), or configure a credential helper for $REPO_HOST first."
       exit 1
@@ -472,16 +472,16 @@ if [ "$RUN_DOTFILES" = true ]; then
     gh auth setup-git
   fi
 
-  if [ -d "$HOME/.local/share/chezmoi/.git" ]; then
+  if [[ -d "$HOME/.local/share/chezmoi/.git" ]]; then
     # Refuse to update a source dir that tracks a different repo than the one requested
     # shortcut: normalization compares host+path only, so an explicit :443 or :22 port reads as a different repo and the user is asked to run chezmoi init themselves
     ORIGIN_URL="$(git -C "$HOME/.local/share/chezmoi" remote get-url origin 2>/dev/null || true)"
-    if [ -z "$ORIGIN_URL" ]; then
+    if [[ -z "$ORIGIN_URL" ]]; then
       echo "❌ Chezmoi source dir exists but has no 'origin' remote."
       echo "Re-run with 'chezmoi init --apply \"$DOTFILES_REPO\"' to connect to the correct repo."
       exit 1
     fi
-    if [ "$(normalize_link "$ORIGIN_URL")" != "$(normalize_link "$DOTFILES_REPO")" ]; then
+    if [[ "$(normalize_link "$ORIGIN_URL")" != "$(normalize_link "$DOTFILES_REPO")" ]]; then
       echo "❌ Chezmoi is already initialized from a different repository:"
       echo "     existing: $ORIGIN_URL"
       echo "     requested: $DOTFILES_REPO"
@@ -499,7 +499,7 @@ else
 fi
 
 # Ensure git global ignore is configured if present
-if [ -f "$HOME/.gitignore_global" ]; then
+if [[ -f "$HOME/.gitignore_global" ]]; then
   git config --global core.excludesfile "~/.gitignore_global"
 fi
 

@@ -13,7 +13,7 @@ assert_eq() {
   local label="$1"
   local actual="$2"
   local expected="$3"
-  if [ "$actual" = "$expected" ]; then
+  if [[ "$actual" = "$expected" ]]; then
     echo "  ✅ $label: $actual"
     PASSED=$((PASSED + 1))
   else
@@ -191,6 +191,6 @@ assert_eq "parse_ssh_remote ssh:// no port" "$SSH_PORT" ""
 
 echo ""
 echo "=== Summary: $PASSED passed, $FAILED failed ==="
-if [ "$FAILED" -ne 0 ]; then
+if [[ "$FAILED" -ne 0 ]]; then
   exit 1
 fi
